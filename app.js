@@ -4,6 +4,7 @@ let attendanceState = {};
 
 window.onload = function () {
   const select = document.getElementById("class-select");
+  if (!select) return;
   select.innerHTML = "";
   for (let className in CLASSES) {
     let option = document.createElement("option");
@@ -74,12 +75,21 @@ function renderStudents() {
     attendanceState[student] = true;
     const row = document.createElement("div");
     row.className = "student-row";
-    row.innerHTML = `
-      <span class="student-name">${index + 1}. ${student}</span>
-      <button type="button" class="toggle-btn present" onclick="toggleStatus('${student}', this)">
-        ✅ Keldi
-      </button>
-    `;
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "student-name";
+    nameSpan.textContent = `${index + 1}. ${student}`;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toggle-btn present";
+    btn.textContent = "✅ Keldi";
+    btn.onclick = function () {
+      toggleStatus(student, btn);
+    };
+
+    row.appendChild(nameSpan);
+    row.appendChild(btn);
     listDiv.appendChild(row);
   });
 
