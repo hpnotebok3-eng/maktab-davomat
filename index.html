@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maktab Elektron Davomati</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="login-screen" class="card">
+    <h2>🏫 Maktab Davomati</h2>
+    <p class="subtitle">Tizimga kirish uchun login va parolni kiriting</p>
+    <input type="text" id="username" placeholder="Login">
+    <input type="password" id="password" placeholder="Parol">
+    <button id="login-btn" onclick="login()" class="btn-primary">Kirish</button>
+    <p id="login-error" class="error"></p>
+  </div>
+
+  <div id="attendance-screen" class="card hidden">
+    <div class="header">
+      <h2>📋 Kunlik Davomat</h2>
+      <button onclick="logout()" class="btn-logout">Chiqish</button>
+    </div>
+
+    <div class="controls">
+      <label for="class-select">Sinfni tanlang:</label>
+      <select id="class-select" onchange="renderStudents()"></select>
+    </div>
+
+    <div class="stats">
+      <span id="stat-present">✅ Keldi: 0</span>
+      <span id="stat-absent">❌ Kelmadi: 0</span>
+    </div>
+
+    <div id="student-list" class="student-list"></div>
+
+    <textarea id="note" placeholder="Izoh (ixtiyoriy)..."></textarea>
+
+    <button id="send-btn" onclick="sendReport()" class="btn-primary">
+      📤 Direktorga Telegramdan yuborish
+    </button>
+  </div>
+
+  <script src="classes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
