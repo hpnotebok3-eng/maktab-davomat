@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Maktab Elektron Davomati</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://jsdelivr.net"></script>
 </head>
 <body>
 
+  <button id="theme-toggle" class="theme-btn" onclick="toggleTheme()" title="Tungi rejim">🌙</button>
+
   <div id="login-screen" class="card">
-    <h2>🏫 Maktab Davomati</h2>
+    <div class="logo-pulse">🏫</div>
+    <h2>Maktab Davomati</h2>
     <p class="subtitle">Tizimga kirish uchun login va parolni kiriting</p>
     <input type="text" id="username" placeholder="Login">
     <input type="password" id="password" placeholder="Parol">
@@ -24,13 +28,24 @@
     </div>
 
     <div class="controls">
-      <label for="class-select">Sinfni tanlang:</label>
       <select id="class-select" onchange="renderStudents()"></select>
+      <input type="text" id="search-input" placeholder="🔍 O'quvchi ismini qidirish..." oninput="filterStudents()">
+    </div>
+
+    <div class="progress-wrapper">
+      <div class="progress-labels">
+        <span id="percent-text">Davomat: 100%</span>
+        <span id="total-text">Jami: 0</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
     </div>
 
     <div class="stats">
-      <span id="stat-present">✅ Keldi: 0</span>
-      <span id="stat-absent">❌ Kelmadi: 0</span>
+      <span id="stat-present">✅ 0</span>
+      <span id="stat-late">⏰ 0</span>
+      <span id="stat-absent">❌ 0</span>
     </div>
 
     <div id="student-list" class="student-list"></div>
@@ -38,7 +53,7 @@
     <textarea id="note" placeholder="Izoh (ixtiyoriy)..."></textarea>
 
     <button id="send-btn" onclick="sendReport()" class="btn-primary">
-      📤 Direktorga Telegramdan yuborish
+      <span class="plane-icon">✈️</span> Direktorga Telegramdan yuborish
     </button>
   </div>
 
