@@ -1,6 +1,31 @@
 let currentUser = "";
 let currentPass = "";
-let attendanceState = {};
+let attendanceState = {}; // "present" | "late" | "absent"
+
+// Tugma bosilganda yumshoq ovoz chiqarish
+function playClickSound(freq = 520) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+  } catch (e) {}
+}
+
+// Tungi rejim
+function toggleTheme() {
+  playClickSound(650);
+  document.body.classList.toggle("dark");
+  const btn = document.getElementById("theme-toggle");
+  btn.textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+}
 
 window.onload = function () {
   const select = document.getElementById("class-select");
@@ -26,6 +51,7 @@ function login() {
     return;
   }
 
+  playClickSound(600);
   loginBtn.disabled = true;
   loginBtn.textContent = "Tekshirilmoqda...";
 
@@ -56,6 +82,7 @@ function login() {
 }
 
 function logout() {
+  playClickSound(400);
   currentUser = "";
   currentPass = "";
   document.getElementById("password").value = "";
@@ -67,14 +94,16 @@ function renderStudents() {
   const selectedClass = document.getElementById("class-select").value;
   const students = CLASSES[selectedClass] || [];
   const listDiv = document.getElementById("student-list");
+  document.getElementById("search-input").value = "";
 
   listDiv.innerHTML = "";
   attendanceState = {};
 
   students.forEach((student, index) => {
-    attendanceState[student] = true;
+    attendanceState[student] = "present";
     const row = document.createElement("div");
     row.className = "student-row";
+    row.style.animationDelay = `${index * 0.03}s`;
 
     const nameSpan = document.createElement("span");
     nameSpan.className = "student-name";
@@ -85,7 +114,7 @@ function renderStudents() {
     btn.className = "toggle-btn present";
     btn.textContent = "✅ Keldi";
     btn.onclick = function () {
-      toggleStatus(student, btn);
+      cycleStatus(student, btn);
     };
 
     row.appendChild(nameSpan);
@@ -96,27 +125,57 @@ function renderStudents() {
   updateStats();
 }
 
-function toggleStatus(student, btn) {
-  attendanceState[student] = !attendanceState[student];
-  if (attendanceState[student]) {
-    btn.textContent = "✅ Keldi";
-    btn.className = "toggle-btn present";
-  } else {
+// 3 ta holat bo'yicha aylantirish: Keldi -> Kechikdi -> Kelmadi
+function cycleStatus(student, btn) {
+  btn.classList.add("flip");
+  setTimeout(() => btn.classList.remove("flip"), 200);
+
+  if (attendanceState[student] === "present") {
+    attendanceState[student] = "late";
+    btn.textContent = "⏰ Kechikdi";
+    btn.className = "toggle-btn late";
+    playClickSound(480);
+  } else if (attendanceState[student] === "late") {
+    attendanceState[student] = "absent";
     btn.textContent = "❌ Kelmadi";
     btn.className = "toggle-btn absent";
+    playClickSound(340);
+  } else {
+    attendanceState[student] = "present";
+    btn.textContent = "✅ Keldi";
+    btn.className = "toggle-btn present";
+    playClickSound(620);
   }
   updateStats();
 }
 
+// Jonli qidiruv
+function filterStudents() {
+  const query = document.getElementById("search-input").value.toLowerCase();
+  const rows = document.querySelectorAll(".student-row");
+  rows.forEach(row => {
+    const name = row.querySelector(".student-name").textContent.toLowerCase();
+    row.style.display = name.includes(query) ? "flex" : "none";
+  });
+}
+
+// Statistika va foiz chizig'ini yangilash
 function updateStats() {
-  let presentCount = 0;
-  let absentCount = 0;
-  for (let student in attendanceState) {
-    if (attendanceState[student]) presentCount++;
-    else absentCount++;
+  let present = 0, late = 0, absent = 0;
+  for (let s in attendanceState) {
+    if (attendanceState[s] === "present") present++;
+    else if (attendanceState[s] === "late") late++;
+    else absent++;
   }
-  document.getElementById("stat-present").textContent = `✅ Keldi: ${presentCount}`;
-  document.getElementById("stat-absent").textContent = `❌ Kelmadi: ${absentCount}`;
+  const total = present + late + absent;
+  const percent = total > 0 ? Math.round(((present + late) / total) * 100) : 100;
+
+  document.getElementById("stat-present").textContent = `✅ ${present}`;
+  document.getElementById("stat-late").textContent = `⏰ ${late}`;
+  document.getElementById("stat-absent").textContent = `❌ ${absent}`;
+  document.getElementById("percent-text").textContent = `Davomat: ${percent}%`;
+  document.getElementById("total-text").textContent = `Jami: ${total}`;
+  document.getElementById("progress-fill").style.width = `${percent}%`;
 }
 
 function sendReport() {
@@ -125,15 +184,18 @@ function sendReport() {
   const note = document.getElementById("note").value.trim();
 
   let presentCount = 0;
+  let lateList = [];
   let absentList = [];
 
-  for (let student in attendanceState) {
-    if (attendanceState[student]) presentCount++;
-    else absentList.push(student);
+  for (let s in attendanceState) {
+    if (attendanceState[s] === "present") presentCount++;
+    else if (attendanceState[s] === "late") lateList.push(s);
+    else absentList.push(s);
   }
 
+  playClickSound(700);
   sendBtn.disabled = true;
-  sendBtn.textContent = "Yuborilmoqda...";
+  sendBtn.classList.add("sending");
 
   fetch("/api/send", {
     method: "POST",
@@ -144,6 +206,7 @@ function sendReport() {
       pass: currentPass,
       selectedClass,
       presentCount,
+      lateList,
       absentList,
       note
     })
@@ -151,7 +214,10 @@ function sendReport() {
     .then(res => res.json())
     .then(data => {
       if (data.ok) {
-        alert("✅ Davomat hisoboti direktorga muvaffaqiyatli yuborildi!");
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+        }
+        alert("✅ Davomat hisoboti direktorga yuborildi!");
         document.getElementById("note").value = "";
       } else {
         alert("❌ Xatolik: " + (data.error || "Yuborilmadi"));
@@ -162,6 +228,6 @@ function sendReport() {
     })
     .finally(() => {
       sendBtn.disabled = false;
-      sendBtn.textContent = "📤 Direktorga Telegramdan yuborish";
+      sendBtn.classList.remove("sending");
     });
 }
